@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Sewer · Clay Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container-fluid px-4 py-3">
+  <header class="clay-header d-flex flex-wrap align-items-center justify-content-between p-4 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="clay-icon clay-icon-lg"><i class="fas fa-water"></i></div>
+      <div>
+        <h3 class="m-0 fw-bold">Smart Sewer Monitor</h3>
+        <small class="text-muted">Real-time IoT safety telemetry</small>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span id="liveStatus" class="clay-pill clay-pill-live"><i class="fas fa-circle me-1"></i> Live</span>
+      <span id="lastUpdated" class="text-muted small">Last updated: —</span>
+      <button class="clay-btn clay-btn-sm" id="exportBtn"><i class="fas fa-download me-1"></i> Export</button>
+      <button class="clay-btn clay-btn-sm clay-btn-primary" id="loginBtn"><i class="fas fa-user me-1"></i> Login</button>
+    </div>
+  </header>
+
+  <div class="row g-4 mb-2">
+    <div class="col-lg-3 col-md-6">
+      <div class="clay-card clay-blue h-100 text-center p-4">
+        <div class="clay-icon mb-2"><i class="fas fa-heart-pulse"></i></div>
+        <h6 class="text-muted mb-1">Drain Health</h6>
+        <div id="healthScore" class="clay-display">--</div>
+        <div class="clay-progress mt-2"><div id="healthBar" class="clay-progress-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="clay-card clay-mint h-100 text-center p-4">
+        <div class="clay-icon mb-2"><i class="fas fa-shield-halved"></i></div>
+        <h6 class="text-muted mb-1">Overall Status</h6>
+        <i id="statusIcon" class="fas fa-circle-check clay-status-icon"></i>
+        <h4 id="statusText" class="fw-bold mt-1 mb-0">Safe</h4>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="clay-card clay-peach h-100 text-center p-4">
+        <div class="clay-icon mb-2"><i class="fas fa-bell"></i></div>
+        <h6 class="text-muted mb-1">Active Alerts</h6>
+        <div id="alertCount" class="clay-display">0</div>
+        <small class="text-muted">Unresolved</small>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="clay-card clay-lilac h-100 text-center p-4">
+        <div class="clay-icon mb-2"><i class="fas fa-signal"></i></div>
+        <h6 class="text-muted mb-1">Node Uptime</h6>
+        <div id="uptime" class="clay-display">--</div>
+        <small class="text-muted">Last 24h</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="clay-card p-4 mt-2">
+    <h5 class="clay-section-title mb-3"><i class="fas fa-gauge-high me-2"></i>Live Sensor Readings</h5>
+    <div class="row g-3 text-center">
+      <div class="col-md-3"><div class="clay-inset p-3">
+        <h6 class="mb-1">CH₄ <i id="mq4SensorIcon" class="fas fa-circle text-success ms-1"></i></h6>
+        <div class="sensor-value" id="mq4Value">--</div><div class="sensor-status" id="mq4Status">--</div>
+      </div></div>
+      <div class="col-md-3"><div class="clay-inset p-3">
+        <h6 class="mb-1">CO <i id="mq7SensorIcon" class="fas fa-circle text-success ms-1"></i></h6>
+        <div class="sensor-value" id="mq7Value">--</div><div class="sensor-status" id="mq7Status">--</div>
+      </div></div>
+      <div class="col-md-3"><div class="clay-inset p-3">
+        <h6 class="mb-1">H₂S <i id="mq135SensorIcon" class="fas fa-circle text-success ms-1"></i></h6>
+        <div class="sensor-value" id="mq135Value">--</div><div class="sensor-status" id="mq135Status">--</div>
+      </div></div>
+      <div class="col-md-3"><div class="clay-inset p-3">
+        <h6 class="mb-1">Water Level <i id="waterSensorIcon" class="fas fa-circle text-success ms-1"></i></h6>
+        <div class="sensor-value" id="waterValue">--</div>
+        <div class="clay-progress mt-2"><div id="waterBar" class="clay-progress-fill clay-progress-water" style="width:0%"></div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-4"><div class="clay-card p-3">
+      <h6 class="clay-section-title">Health Trend</h6><canvas id="healthChart"></canvas>
+    </div></div>
+    <div class="col-lg-4"><div class="clay-card p-3">
+      <h6 class="clay-section-title">Gas Concentration</h6><canvas id="gasChart"></canvas>
+    </div></div>
+    <div class="col-lg-4"><div class="clay-card p-3">
+      <h6 class="clay-section-title">Water Level History</h6><canvas id="waterChart"></canvas>
+    </div></div>
+  </div>
+
+  <div class="clay-card p-4 mt-4">
+    <h5 class="clay-section-title"><i class="fas fa-bell me-2"></i>Recent Alerts</h5>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Time</th><th>Node</th><th>Type</th><th>Message</th><th>Severity</th><th>Action</th></tr></thead>
+      <tbody id="alertsTable"><tr><td colspan="6" class="text-center text-muted py-3">No alerts</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="clay-card p-4 mt-4 mb-5">
+    <h5 class="clay-section-title"><i class="fas fa-microchip me-2"></i>Node Fleet</h5>
+    <div class="row g-3" id="nodesContainer">
+      <div class="col-12 text-center text-muted py-3">Loading nodes…</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="loginModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content clay-modal">
+    <div class="modal-header border-0">
+      <h5 class="modal-title"><i class="fas fa-user-shield me-2"></i>Staff Login</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body"><form id="loginForm">
+      <div class="mb-3"><label class="form-label" for="username">Username</label>
+        <input type="text" class="form-control clay-input" id="username" required></div>
+      <div class="mb-3"><label class="form-label" for="password">Password</label>
+        <input type="password" class="form-control clay-input" id="password" required></div>
+      <button type="submit" class="clay-btn clay-btn-primary w-100">Login</button>
+    </form></div>
+  </div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>
